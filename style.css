@@ -1,0 +1,346 @@
+/* ==========================================================================
+   SnapStrip Photobooth — Custom Styles, Animations & Print Rules
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Pastikan atribut HTML hidden selalu mengalahkan utility class display (flex/inline-flex) */
+[hidden] {
+  display: none !important;
+}
+
+/* Aksesibilitas: Focus ring kontras tinggi untuk navigasi keyboard */
+:where(a:any-link, button, input, [tabindex]):focus-visible {
+  outline: 3px solid #f43f5e;
+  outline-offset: 2px;
+}
+
+/* Video Preview Mirror */
+#camera-video {
+  display: block;
+  transform: scaleX(1);
+}
+
+#camera-video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+/* Countdown Visual Besar */
+.countdown-digit {
+  font-size: clamp(4.5rem, 16vw, 8.5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .countdown-digit.is-popping {
+    animation: countdown-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes countdown-pop {
+    0% {
+      opacity: 0.35;
+      transform: scale(1.45);
+    }
+    55% {
+      opacity: 1;
+      transform: scale(0.96);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
+
+/* Efek Kilatan Cahaya (Flash) */
+.flash-layer {
+  opacity: 0;
+  will-change: opacity;
+}
+
+.flash-layer.is-flashing {
+  animation: camera-flash 0.42s ease-out forwards;
+}
+
+@keyframes camera-flash {
+  0% {
+    opacity: 0.96;
+  }
+  30% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Slot Thumbnail Sesi */
+.shot-thumb-slot {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background-color: #f4f4f5;
+  border: 1.5px dashed #d4d4d8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #a1a1aa;
+}
+
+.shot-thumb-slot.has-photo {
+  border-style: solid;
+  border-color: #fda4af;
+  background-color: #18181b;
+}
+
+.shot-thumb-slot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shot-thumb-badge {
+  position: absolute;
+  bottom: 0.25rem;
+  right: 0.25rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 9999px;
+  background: rgb(24 24 27 / 0.75);
+  color: #ffffff;
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+/* Chip Filter & Dekorasi */
+.option-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.25rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid #e4e4e7;
+  background-color: #ffffff;
+  color: #3f3f46;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.filter-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  border: 1px solid rgb(0 0 0 / 0.12);
+  flex-shrink: 0;
+}
+
+.option-chip:hover {
+  background-color: #f4f4f5;
+  color: #18181b;
+}
+
+.option-chip.is-selected {
+  background-color: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgb(24 24 27 / 0.14);
+}
+
+/* Kartu Template Frame */
+.template-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.85rem;
+  border: 1.5px solid #e4e4e7;
+  background-color: #ffffff;
+  color: #27272a;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.template-card:hover {
+  border-color: #a1a1aa;
+  background-color: #fafafa;
+}
+
+.template-card.is-selected {
+  border-color: #f43f5e;
+  background-color: #fff1f2;
+  color: #9f1239;
+  box-shadow: 0 0 0 1px #f43f5e;
+}
+
+.template-card .swatch {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.4rem;
+  flex-shrink: 0;
+}
+
+/* Tombol Aksi Simpan/Unduh/Cetak */
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.65rem 1rem;
+  border-radius: 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+}
+
+.action-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.action-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* Live Preview Canvas */
+.photostrip-preview-canvas {
+  display: block;
+  width: auto;
+  max-inline-size: 100%;
+  max-block-size: 56dvh;
+  height: auto;
+  background-color: #ffffff;
+}
+
+@media (min-width: 1024px) {
+  .photostrip-preview-canvas {
+    max-block-size: 62dvh;
+  }
+}
+
+/* Progress Bar Render GIF */
+#gif-progress-bar {
+  appearance: none;
+  background-color: #fecdd3;
+}
+
+#gif-progress-bar::-webkit-progress-bar {
+  background-color: #fecdd3;
+  border-radius: 9999px;
+}
+
+#gif-progress-bar::-webkit-progress-value {
+  background-color: #7c3aed;
+  border-radius: 9999px;
+  transition: width 0.15s ease;
+}
+
+#gif-progress-bar::-moz-progress-bar {
+  background-color: #7c3aed;
+  border-radius: 9999px;
+}
+
+/* Toast Notification Pill */
+.toast-pill {
+  background-color: #18181b;
+  color: #ffffff;
+  padding: 0.65rem 1.1rem;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 0.22);
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+
+/* Modal <dialog> Galeri Saya (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgb(9 9 11 / 0.6);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.gallery-scroll-body {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Elemen Cetak Khusus: Disembunyikan di Layar */
+.print-only {
+  display: none;
+}
+
+/* ==========================================================================
+   Aturan Cetak Printer (@media print)
+   Menyembunyikan seluruh UI dan mencetak hanya photostrip proporsional di tengah
+   untuk ukuran kertas foto 4R, 2x6 inch, maupun A4.
+   ========================================================================== */
+@page {
+  size: auto;
+  margin: 8mm;
+}
+
+@media print {
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print,
+  dialog {
+    display: none !important;
+  }
+
+  .print-only,
+  #print-sheet {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 96vh;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  #print-strip-img {
+    display: block;
+    max-width: 100%;
+    max-height: 94vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    margin: 0 auto;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}

@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SnapStrip — Studio Photobooth Interaktif</title>
+  <meta name="description" content="Aplikasi web photobooth interaktif modern dengan photostrip real-time, filter warna, dekorasi frame, Boomerang GIF, galeri lokal, dan cetak foto.">
+  <meta name="theme-color" content="#18181b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SnapStrip">
+
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#faf7f5',
+              card: '#ffffff',
+              ink: '#18181b',
+              muted: '#71717a',
+              accent: '#f43f5e',
+              blush: '#ffe4e6',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom Styles & Print Rules -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- gif.js via CDN untuk Boomerang GIF -->
+  <script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js" defer></script>
+  <!-- Logika Aplikasi Photobooth -->
+  <script src="app.js" defer></script>
+</head>
+<body class="bg-studio-bg text-studio-ink font-sans antialiased min-h-dvh flex flex-col selection:bg-rose-200 selection:text-zinc-900">
+
+  <!-- Area Khusus Cetak (Disembunyikan di layar, ditampilkan penuh saat window.print()) -->
+  <div id="print-sheet" class="print-only" aria-hidden="true">
+    <img id="print-strip-img" alt="Hasil cetak photostrip">
+  </div>
+
+  <!-- Antarmuka Utama Aplikasi -->
+  <div id="app-shell" class="no-print flex-1 flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/80 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-zinc-900 flex items-center justify-center shadow-sm shrink-0">
+            <img src="icons/icon.svg" alt="" width="28" height="28" class="w-7 h-7">
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-zinc-900 truncate">
+              SnapStrip
+            </h1>
+            <p class="text-xs text-zinc-500 hidden sm:block">
+              Studio Photobooth Interaktif
+            </p>
+          </div>
+        </div>
+
+        <nav aria-label="Utilitas studio" class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            id="install-pwa-btn"
+            hidden
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors"
+          >
+            <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"/>
+              <path d="m7 10 5 5 5-5"/>
+              <path d="M5 21h14"/>
+            </svg>
+            <span>Install App</span>
+          </button>
+
+          <button
+            type="button"
+            id="open-gallery-btn"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-sm"
+          >
+            <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <path d="m21 15-5-5L5 21"/>
+            </svg>
+            <span>Galeri Saya</span>
+            <span
+              id="gallery-count-badge"
+              class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full text-[11px] font-bold bg-rose-500 text-white"
+            >0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Studio Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+        <!-- KOLOM KIRI: KAMERA & KONTROL SESI -->
+        <section aria-labelledby="camera-section-title" class="lg:col-span-7 flex flex-col gap-4">
+          <div class="bg-white rounded-3xl border border-zinc-200/80 shadow-sm p-4 sm:p-6">
+            <!-- Status Bar Kamera -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2.5">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <h2 id="camera-section-title" class="text-sm sm:text-base font-bold text-zinc-900">
+                  Kamera Studio (4:3)
+                </h2>
+              </div>
+              <span
+                id="session-status-badge"
+                class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-700"
+              >
+                Menghubungkan kamera…
+              </span>
+            </div>
+
+            <!-- Viewfinder 4:3 -->
+            <div
+              id="viewfinder-container"
+              class="relative w-full aspect-[4/3] bg-zinc-950 rounded-2xl overflow-hidden shadow-inner border border-zinc-800"
+            >
+              <video
+                id="camera-video"
+                autoplay
+                playsinline
+                muted
+                class="w-full h-full object-cover is-mirrored transition-[filter] duration-200"
+              ></video>
+
+              <!-- Overlay Tint / Vignette / Glow Real-Time untuk Filter -->
+              <div
+                id="video-tint-overlay"
+                aria-hidden="true"
+                class="absolute inset-0 z-[5] pointer-events-none transition-all duration-200"
+              ></div>
+
+              <!-- Indikator Progres Sesi -->
+              <div
+                id="shot-progress-pill"
+                hidden
+                class="absolute top-3 left-3 z-10 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-950/75 text-white text-xs font-bold backdrop-blur-sm border border-white/15"
+              >
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                <span id="shot-progress-text">Foto 1 dari 4</span>
+              </div>
+
+              <!-- Badge Filter Aktif di Pojok Kanan Atas -->
+              <div
+                id="active-filter-pill"
+                class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-zinc-950/65 text-zinc-100 text-[11px] font-medium backdrop-blur-sm border border-white/10"
+              >
+                Filter: Normal
+              </div>
+
+              <!-- Overlay Countdown Besar -->
+              <div
+                id="countdown-overlay"
+                hidden
+                class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950/35 backdrop-blur-[1px] pointer-events-none"
+              >
+                <span id="countdown-number" class="countdown-digit font-extrabold text-white drop-shadow-lg select-none">
+                  3
+                </span>
+                <span class="mt-2 px-3 py-1 rounded-full bg-zinc-950/70 text-white text-xs font-semibold tracking-wider uppercase">
+                  Siap bergaya!
+                </span>
+              </div>
+
+              <!-- Overlay Kilatan Cahaya (Flash) -->
+              <div
+                id="flash-overlay"
+                aria-hidden="true"
+                class="flash-layer absolute inset-0 z-30 bg-white pointer-events-none opacity-0"
+              ></div>
+
+              <!-- Fallback Jika Kamera Gagal / Ditolak -->
+              <div
+                id="camera-fallback"
+                hidden
+                class="absolute inset-0 z-20 flex flex-col items-center justify-center text-center p-6 bg-zinc-900/95 text-zinc-100"
+              >
+                <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mb-3">
+                  <svg aria-hidden="true" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <line x1="2" y1="2" x2="22" y2="22"/>
+                  </svg>
+                </div>
+                <p id="camera-error-title" class="text-sm sm:text-base font-bold mb-1">
+                  Akses Kamera Diperlukan
+                </p>
+                <p id="camera-error-desc" class="text-xs sm:text-sm text-zinc-400 max-w-sm mb-4">
+                  Izinkan akses kamera di browser Anda agar photobooth dapat berjalan. Pastikan halaman dibuka lewat HTTPS atau localhost.
+                </p>
+                <button
+                  type="button"
+                  id="retry-camera-btn"
+                  class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  Aktifkan Kamera
+                </button>
+              </div>
+            </div>
+
+            <!-- Slot Thumbnail Jepretan Sesi -->
+            <div class="mt-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                  Hasil Jepretan Sesi
+                </span>
+                <span id="captured-counter-text" class="text-xs font-semibold text-zinc-600">
+                  0 / 4 foto
+                </span>
+              </div>
+              <ul
+                id="shot-thumbnails"
+                class="grid grid-cols-4 gap-2.5"
+                aria-label="Preview slot foto"
+              ></ul>
+            </div>
+
+            <!-- Bar Kontrol Kamera -->
+            <div class="mt-5 pt-4 border-t border-zinc-100 flex flex-wrap items-center justify-between gap-3">
+              <!-- Mode 3 atau 4 Foto -->
+              <div class="flex items-center gap-1.5 bg-zinc-100 p-1 rounded-xl" role="group" aria-label="Jumlah foto per sesi">
+                <button
+                  type="button"
+                  data-shot-count="3"
+                  aria-pressed="false"
+                  class="shot-count-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-zinc-600 hover:text-zinc-900"
+                >
+                  3 Foto
+                </button>
+                <button
+                  type="button"
+                  data-shot-count="4"
+                  aria-pressed="true"
+                  class="shot-count-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-zinc-900 shadow-sm"
+                >
+                  4 Foto
+                </button>
+              </div>
+
+              <!-- Toggle Mirror, Ganti Kamera, Suara -->
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  id="mirror-toggle-btn"
+                  aria-pressed="true"
+                  class="control-pill inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-200 bg-zinc-900 text-white transition-colors"
+                >
+                  <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 3v18"/>
+                    <path d="m8 7-5 5 5 5V7Z"/>
+                    <path d="m16 7 5 5-5 5V7Z"/>
+                  </svg>
+                  <span>Mirror: ON</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="switch-camera-btn"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 transition-colors"
+                >
+                  <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+                    <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/>
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="m18 22-3-3 3-3"/>
+                    <path d="m6 2 3 3-3 3"/>
+                  </svg>
+                  <span id="camera-facing-label">Depan</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="sound-toggle-btn"
+                  aria-pressed="true"
+                  aria-label="Efek suara shutter aktif"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 transition-colors"
+                >
+                  <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                    <path id="sound-wave-path" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                  </svg>
+                  <span id="sound-label">Suara</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tombol Utama Sesi -->
+            <div class="mt-4 flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                id="start-session-btn"
+                class="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-rose-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="12" cy="13" r="4"/>
+                  <path d="M5 7h2l2-3h6l2 3h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/>
+                </svg>
+                <span id="start-btn-label">Mulai Sesi Foto (4x)</span>
+              </button>
+
+              <button
+                type="button"
+                id="retake-session-btn"
+                disabled
+                class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 font-semibold text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+                <span>Ulangi Sesi</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel Kustomisasi Photostrip -->
+          <div class="bg-white rounded-3xl border border-zinc-200/80 shadow-sm p-4 sm:p-6 space-y-5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-zinc-900">
+                Kustomisasi Photostrip
+              </h2>
+              <span class="text-xs text-zinc-500">Pembaruan real-time</span>
+            </div>
+
+            <!-- 1. Pilihan Filter Warna (Klasik, Lucu, & Elegan) -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                  Filter Warna &amp; Nuansa
+                </h3>
+                <span class="text-[11px] font-medium text-rose-500">Klasik • Lucu • Elegan</span>
+              </div>
+              <div id="filter-options" class="flex flex-wrap gap-2" role="group" aria-label="Filter warna">
+                <button type="button" data-filter="normal" aria-pressed="true" class="option-chip is-selected">
+                  <span class="filter-dot bg-gradient-to-br from-zinc-100 to-zinc-300"></span>
+                  <span>Normal</span>
+                </button>
+                <button type="button" data-filter="grayscale" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-zinc-900 to-zinc-400"></span>
+                  <span>Grayscale (B&amp;W)</span>
+                </button>
+                <button type="button" data-filter="sepia" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-amber-700 to-amber-300"></span>
+                  <span>Sepia</span>
+                </button>
+                <button type="button" data-filter="warm" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-orange-400 to-amber-200"></span>
+                  <span>Warm Vintage</span>
+                </button>
+                <button type="button" data-filter="bright" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-sky-200 to-white"></span>
+                  <span>Soft Bright</span>
+                </button>
+                <button type="button" data-filter="peach" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-rose-300 to-orange-200"></span>
+                  <span>Peach Blush</span>
+                </button>
+                <button type="button" data-filter="cottoncandy" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-pink-300 via-fuchsia-200 to-sky-200"></span>
+                  <span>Cotton Candy</span>
+                </button>
+                <button type="button" data-filter="berry" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-pink-500 to-rose-300"></span>
+                  <span>Berry Pop</span>
+                </button>
+                <button type="button" data-filter="mint" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-emerald-200 to-teal-100"></span>
+                  <span>Dreamy Mint</span>
+                </button>
+                <button type="button" data-filter="roseglow" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-rose-400 to-pink-200"></span>
+                  <span>Rosé Glow</span>
+                </button>
+                <button type="button" data-filter="golden" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-amber-400 to-yellow-200"></span>
+                  <span>Golden Hour</span>
+                </button>
+                <button type="button" data-filter="champagne" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-stone-300 to-amber-100"></span>
+                  <span>Champagne</span>
+                </button>
+                <button type="button" data-filter="moody" aria-pressed="false" class="option-chip">
+                  <span class="filter-dot bg-gradient-to-br from-slate-800 to-stone-500"></span>
+                  <span>Moody Film</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Pilihan Template Frame -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                  Tema Frame
+                </h3>
+                <span class="text-[11px] font-medium text-rose-500">15 Tema Unik</span>
+              </div>
+              <div id="template-options" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" role="group" aria-label="Tema frame photostrip">
+                <button type="button" data-template="classic" aria-pressed="true" class="template-card is-selected">
+                  <span class="swatch bg-white border border-zinc-300"></span>
+                  <span>Klasik Putih</span>
+                </button>
+                <button type="button" data-template="dark" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-zinc-900 border border-zinc-700"></span>
+                  <span>Hitam Elegan</span>
+                </button>
+                <button type="button" data-template="pastel" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-rose-200 to-pink-300 border border-pink-300"></span>
+                  <span>Pastel Pink</span>
+                </button>
+                <button type="button" data-template="y2k" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-cyan-400 border border-indigo-400"></span>
+                  <span>Retro Y2K</span>
+                </button>
+                <button type="button" data-template="vintage" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-[#f3ead8] border border-amber-300"></span>
+                  <span>Cream Vintage</span>
+                </button>
+                <button type="button" data-template="denimstars" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-slate-400 to-indigo-400 border border-slate-500"></span>
+                  <span>Denim Bintang</span>
+                </button>
+                <button type="button" data-template="birthday" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-amber-200 via-rose-200 to-sky-200 border border-rose-300"></span>
+                  <span>Pesta Ultah</span>
+                </button>
+                <button type="button" data-template="checker" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-emerald-200 to-teal-100 border border-emerald-400"></span>
+                  <span>Checker Pastel</span>
+                </button>
+                <button type="button" data-template="chrome" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-zinc-200 via-sky-200 to-indigo-300 border border-zinc-400"></span>
+                  <span>Chrome Y2K</span>
+                </button>
+                <button type="button" data-template="space" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-slate-950 via-indigo-900 to-purple-700 border border-indigo-400"></span>
+                  <span>Luar Angkasa</span>
+                </button>
+                <button type="button" data-template="cowboy" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-amber-200 to-amber-700 border border-amber-800"></span>
+                  <span>Koboy West</span>
+                </button>
+                <button type="button" data-template="tropical" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-cyan-300 via-amber-200 to-orange-300 border border-cyan-400"></span>
+                  <span>Pantai Tropis</span>
+                </button>
+                <button type="button" data-template="coquette" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-rose-100 to-pink-200 border border-rose-300"></span>
+                  <span>Coquette Lace</span>
+                </button>
+                <button type="button" data-template="comic" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-yellow-300 border-2 border-zinc-900"></span>
+                  <span>Komik Pop</span>
+                </button>
+                <button type="button" data-template="sakura" aria-pressed="false" class="template-card">
+                  <span class="swatch bg-gradient-to-br from-pink-100 to-rose-300 border border-pink-300"></span>
+                  <span>Sakura Dream</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. Pilihan Dekorasi / Stiker Frame -->
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2.5">
+                Dekorasi &amp; Stiker
+              </h3>
+              <div id="sticker-options" class="flex flex-wrap gap-2" role="group" aria-label="Dekorasi stiker frame">
+                <button type="button" data-sticker="none" aria-pressed="true" class="option-chip is-selected">Polos</button>
+                <button type="button" data-sticker="stars" aria-pressed="false" class="option-chip">★ Bintang</button>
+                <button type="button" data-sticker="hearts" aria-pressed="false" class="option-chip">♥ Hati</button>
+                <button type="button" data-sticker="polkadot" aria-pressed="false" class="option-chip">● Polkadot</button>
+                <button type="button" data-sticker="sparkles" aria-pressed="false" class="option-chip">✦ Sparkle</button>
+                <button type="button" data-sticker="flowers" aria-pressed="false" class="option-chip">✿ Bunga</button>
+                <button type="button" data-sticker="ribbons" aria-pressed="false" class="option-chip">🎀 Pita</button>
+              </div>
+            </div>
+
+            <!-- 4. Input Teks Kustom & Tanggal Otomatis -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label for="strip-caption-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Teks Kustom / Judul Acara
+                </label>
+                <input
+                  id="strip-caption-input"
+                  type="text"
+                  maxlength="28"
+                  value="SNAPSTRIP STUDIO"
+                  placeholder="Contoh: Birthday Party!"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 text-sm font-medium text-zinc-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-rose-400 transition"
+                >
+              </div>
+              <div>
+                <span class="block text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">
+                  Tanggal Otomatis Strip
+                </span>
+                <div
+                  id="auto-date-preview"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-zinc-100/70 text-sm font-mono text-zinc-700"
+                >
+                  —
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- KOLOM KANAN: LIVE PREVIEW PHOTOSTRIP & AKSI SIMPAN/UNDUH/CETAK -->
+        <aside aria-labelledby="preview-section-title" class="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-4">
+          <div class="bg-white rounded-3xl border border-zinc-200/80 shadow-sm p-4 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 id="preview-section-title" class="text-sm sm:text-base font-bold text-zinc-900">
+                  Live Preview Photostrip
+                </h2>
+                <p id="preview-subtitle" class="text-xs text-zinc-500">
+                  Mulai sesi foto untuk mengisi strip Anda
+                </p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-zinc-100 text-zinc-700">
+                720px HD
+              </span>
+            </div>
+
+            <!-- Container Canvas Preview -->
+            <div class="bg-zinc-100/80 rounded-2xl p-4 sm:p-5 flex items-center justify-center border border-zinc-200/60">
+              <canvas
+                id="photostrip-canvas"
+                width="720"
+                height="2160"
+                aria-label="Preview hasil photostrip"
+                class="photostrip-preview-canvas rounded-lg shadow-xl"
+              ></canvas>
+            </div>
+
+            <!-- Indikator Proses Render GIF -->
+            <div id="gif-progress-box" hidden class="mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="flex items-center justify-between text-xs font-semibold text-rose-800 mb-1.5">
+                <span>Merender Boomerang GIF…</span>
+                <span id="gif-progress-percent">0%</span>
+              </div>
+              <progress id="gif-progress-bar" value="0" max="100" class="w-full h-2 rounded-full overflow-hidden"></progress>
+            </div>
+
+            <!-- Tombol Simpan, Unduh, & Cetak -->
+            <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                id="save-gallery-btn"
+                disabled
+                class="action-btn bg-zinc-900 hover:bg-zinc-800 text-white"
+              >
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                  <polyline points="17 21 17 13 7 13 7 21"/>
+                  <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                <span>Simpan ke Galeri</span>
+              </button>
+
+              <button
+                type="button"
+                id="download-png-btn"
+                disabled
+                class="action-btn bg-rose-500 hover:bg-rose-600 text-white"
+              >
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>Unduh PNG</span>
+              </button>
+
+              <button
+                type="button"
+                id="download-gif-btn"
+                disabled
+                class="action-btn bg-violet-600 hover:bg-violet-700 text-white"
+              >
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2"/>
+                  <path d="M7 12h2v2H7z"/>
+                  <path d="M12 10v4"/>
+                  <path d="M15 10h3"/>
+                  <path d="M15 12h2"/>
+                  <path d="M15 10v4"/>
+                </svg>
+                <span>Unduh Boomerang (GIF)</span>
+              </button>
+
+              <button
+                type="button"
+                id="print-strip-btn"
+                disabled
+                class="action-btn border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-900"
+              >
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 6 2 18 2 18 9"/>
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                  <rect x="6" y="14" width="12" height="8"/>
+                </svg>
+                <span>Cetak Foto</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-zinc-200/70 bg-white/60 py-4 px-4 text-center text-xs text-zinc-500">
+      SnapStrip Photobooth &bull; Seluruh pemrosesan kamera &amp; penyimpanan galeri berlangsung 100% lokal di browser Anda.
+    </footer>
+  </div>
+
+  <!-- Toast Live Region (Centralized Polite Announcement) -->
+  <div
+    id="toast-region"
+    aria-live="polite"
+    aria-atomic="true"
+    class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-4"
+  ></div>
+
+  <!-- Modal Native <dialog> Galeri Saya -->
+  <dialog
+    id="gallery-dialog"
+    closedby="any"
+    aria-labelledby="gallery-dialog-title"
+    class="gallery-modal no-print w-[min(94vw,56rem)] max-h-[88dvh] rounded-3xl bg-white text-zinc-900 shadow-2xl border border-zinc-200 p-0 m-auto"
+  >
+    <div class="flex flex-col max-h-[88dvh]">
+      <!-- Header Modal -->
+      <div class="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-zinc-200 shrink-0">
+        <div>
+          <h1 id="gallery-dialog-title" class="text-lg font-extrabold text-zinc-900">
+            Galeri Saya
+          </h1>
+          <p id="gallery-subtitle" class="text-xs text-zinc-500">
+            Photostrip tersimpan di browser Anda (IndexedDB)
+          </p>
+        </div>
+        <button
+          type="button"
+          id="close-gallery-btn"
+          autofocus
+          aria-label="Tutup galeri"
+          class="w-9 h-9 rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-700 flex items-center justify-center transition-colors"
+        >
+          <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Isi Galeri Scrollable -->
+      <div class="gallery-scroll-body flex-1 overflow-y-auto p-5 sm:p-6">
+        <div id="gallery-empty-state" class="py-14 text-center">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-100 text-zinc-400 flex items-center justify-center mb-3">
+            <svg aria-hidden="true" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="3"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <path d="m21 15-5-5L5 21"/>
+            </svg>
+          </div>
+          <p class="text-sm font-bold text-zinc-800">Belum ada photostrip tersimpan</p>
+          <p class="text-xs text-zinc-500 mt-1">Ambil foto lalu tekan tombol “Simpan ke Galeri”.</p>
+        </div>
+
+        <ul
+          id="gallery-grid"
+          class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"
+          aria-label="Daftar photostrip tersimpan"
+        ></ul>
+      </div>
+    </div>
+  </dialog>
+
+</body>
+</html>
